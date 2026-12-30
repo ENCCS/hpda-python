@@ -8,6 +8,7 @@ Efficient Array Computing
 
    - Understand limitations of Python's standard library for large data processing
    - Understand the logic behind NumPy ndarrays and learn to use some NumPy numerical computing tools 
+   - Understand how the Python Array API standard enables portable array code across CPU and GPU backends
    - Learn to use data structures and analysis tools from Pandas
 
 .. instructor-note::
@@ -471,6 +472,71 @@ Linear algebra
     - naive C:                 1.50 s
     - numpy.dot:               0.04 s
     - library call from C:     0.04 s
+
+
+.. _array-api:
+
+Portable array code: the Python Array API standard
+--------------------------------------------------
+
+In scientific computing and HPC, a common workflow starts on a laptop using
+NumPy on a CPU and later scales up to GPUs (for example with CuPy, PyTorch,
+or JAX) or distributed arrays (such as Dask). Historically, each array library
+exposed slightly different function names, keyword arguments (such as ``axis``
+versus ``dim``), or dtype promotion rules, forcing users to rewrite numerical
+code when moving to a different backend.
+
+The `Python Array API standard <https://data-apis.org/array-api/latest/>`__
+(including the `2023.12 specification <https://data-apis.org/array-api/2023.12/index.html>`__
+and subsequent revisions) defines a common set of array attributes, functions,
+data types, and device semantics shared across conforming array libraries.
+
+From a user's point of view, the standard helps in two practical ways:
+
+1. **Running ecosystem libraries on non-NumPy arrays**: Downstream libraries
+   including `SciPy <https://docs.scipy.org/doc/scipy/dev/api-dev/array_api.html>`__
+   and `scikit-learn <https://scikit-learn.org/stable/modules/array_api.html>`__
+   progressively support the Array API standard. When enabled (for instance
+   with ``SCIPY_ARRAY_API=1`` in SciPy or
+   ``sklearn.config_context(array_api_dispatch=True)`` in scikit-learn),
+   supported functions can accept GPU arrays such as CuPy or PyTorch tensors
+   and keep the computation on the device instead of converting back to CPU
+   NumPy arrays.
+2. **Writing backend-agnostic array functions**: Instead of hardcoding
+   ``np.*`` calls, a function can query the input array's namespace and call
+   standard functions on that namespace. Conforming arrays expose
+   ``x.__array_namespace__()`` (supported natively in NumPy 2.0 and newer;
+   see the `NumPy Array API documentation <https://numpy.org/doc/stable/reference/array_api.html>`__).
+   In practice, `array-api-compat <https://data-apis.org/array-api-compat/>`__
+   provides a lightweight ``array_namespace()`` helper that works consistently
+   across NumPy, CuPy, PyTorch, Dask, and JAX and smooths over minor version
+   differences:
+
+.. code-block:: python
+
+   from array_api_compat import array_namespace
+
+   def zscore(x):
+       xp = array_namespace(x)
+       mean = xp.mean(x, axis=0)
+       std = xp.std(x, axis=0)
+       return (x - mean) / std
+
+Calling ``zscore(x)`` with a NumPy array executes on the CPU, whereas passing a
+CuPy or PyTorch GPU array executes the same function directly on the GPU
+without changing the implementation or transferring data back to host memory.
+
+.. note::
+
+   When writing portable HPC code, keep two practical details in mind:
+
+   - Create auxiliary arrays on the same backend and device as your input
+     (for example using ``xp.zeros_like(x)`` or passing ``device=x.device`` to
+     creation functions such as ``xp.asarray(..., device=x.device)``) to avoid
+     accidental host--device transfers.
+   - Stick to functions and keyword arguments defined in the
+     `Array API specification <https://data-apis.org/array-api/latest/API_specification/index.html>`__
+     so your code remains portable across backends.
 
 
 Pandas
@@ -957,6 +1023,7 @@ See also
 --------
 
 - NumPy `documentation <https://numpy.org/doc/stable/>`__
+- Python Array API `standard documentation <https://data-apis.org/array-api/latest/>`__ and `array-api-compat <https://data-apis.org/array-api-compat/>`__
 - Pandas  `getting started guide <https://pandas.pydata.org/getting_started.html>`__ 
 - Pandas `documentation <https://pandas.pydata.org/docs/>`__ containing a user guide, 
   API reference and contribution guide.
@@ -968,6 +1035,7 @@ See also
 
    - NumPy provides a static array data structure, fast mathematical operations for 
      arrays and tools for linear algebra and random numbers
+   - The Python Array API standard lets the same numerical code run across NumPy, GPU, and distributed array backends
    - Pandas dataframes are a good data structure for tabular data
    - Dataframes allow both simple and advanced analysis in very compact form
    - SciPy contains a lot of interfaces to battle-tested numerical routines 
