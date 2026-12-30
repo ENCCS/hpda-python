@@ -114,7 +114,7 @@ Summary
 Python on GPU
 -------------
 
-There has been a lot of progress on Pyhton using GPUs, it is still evolving.
+There has been a lot of progress on Python using GPUs, it is still evolving.
 There are a couple of options available to work with GPU, but none of them is perfect.
 
 
@@ -126,10 +126,17 @@ There are a couple of options available to work with GPU, but none of them is pe
 CuPy
 ^^^^
 
-CuPy is a NumPy/SciPy-compatible data array library used on GPU. 
-CuPy has a highly compatible interface with NumPy and SciPy, As stated on its official website, 
-"All you need to do is just replace *numpy* and *scipy* with *cupy* and *cupyx.scipy* in your Python code." 
+CuPy is a NumPy/SciPy-compatible data array library used on GPU (supporting
+both NVIDIA CUDA and AMD ROCm).
+CuPy has a highly compatible interface with NumPy and SciPy. As stated on its official website,
+"All you need to do is just replace *numpy* and *scipy* with *cupy* and *cupyx.scipy* in your Python code."
 If you know NumPy, CuPy is a very easy way to get started on the GPU.
+CuPy also supports NumPy array interoperability protocols (``__array_ufunc__``
+and ``__array_function__``; see the `CuPy interoperability guide
+<https://docs.cupy.dev/en/stable/user_guide/interoperability.html>`__) as well as
+the :ref:`Python Array API standard <array-api>`, allowing portable functions
+written with ``array_namespace()`` to run on both NumPy CPU arrays and CuPy GPU
+arrays without rewriting the algorithm.
 
 
 cuDF
